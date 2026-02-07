@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BERT Sentiment Analysis | IMDB Movie Reviews</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+</head>
+<body>
+    <div class="background-blob blob-1"></div>
+    <div class="background-blob blob-2"></div>
+    
+    <div class="container">
+        <header>
+            <h1>BERT <span>Sentiment</span></h1>
+            <p>Experience the power of Transformers on IMDB Movie Reviews</p>
+        </header>
+
+        <main>
+            <div class="input-card glass">
+                <div class="card-header">
+                    <i class="fas fa-pen-nib"></i>
+                    <h2>Analyze your review</h2>
+                </div>
+                <textarea id="review-input" placeholder="Paste a movie review here... (e.g., 'The cinematography was breath-taking and the plot kept me on the edge of my seat!')"></textarea>
+                <button id="analyze-btn">
+                    <span class="btn-text">Analyze Sentiment</span>
+                    <div class="loader" id="loader"></div>
+                </button>
+            </div>
+
+            <div class="result-card glass hidden" id="result-card">
+                <div class="sentiment-icon" id="sentiment-icon">
+                    <i class="fas fa-smile"></i>
+                </div>
+                <div class="sentiment-text">
+                    <h3 id="sentiment-label">POSITIVE</h3>
+                    <p>Confidence: <span id="confidence-val">98</span>%</p>
+                </div>
+                <div class="confidence-bar-container">
+                    <div class="confidence-bar" id="confidence-bar"></div>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>Built with BERT & Flask &bull; Powered by DeepMind AI</p>
+        </footer>
+    </div>
+
+    <script>
+        const analyzeBtn = document.getElementById('analyze-btn');
+        const reviewInput = document.getElementById('review-input');
+        const loader = document.getElementById('loader');
+        const resultCard = document.getElementById('result-card');
+        const sentimentLabel = document.getElementById('sentiment-label');
+        const confidenceVal = document.getElementById('confidence-val');
+        const confidenceBar = document.getElementById('confidence-bar');
+        const sentimentIcon = document.getElementById('sentiment-icon');
+
+        analyzeBtn.addEventListener('click', async () => {
+            const review = reviewInput.value.trim();
+            if (!review) return alert("Please enter a review first!");
+
+            // UI State: Loading
+            analyzeBtn.disabled = true;
+            loader.classList.add('active');
+            resultCard.classList.add('hidden');
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ review })
+                });
+
+                const data = await response.json();
+
+                if (data.error) throw new Error(data.error);
+
+                // UI State: Success
+                sentimentLabel.innerText = data.sentiment;
+                confidenceVal.innerText = data.confidence;
+                confidenceBar.style.width = `${data.confidence}%`;
+
+                if (data.sentiment === 'POSITIVE' || (typeof data.sentiment === 'string' && data.sentiment.includes('POS'))) {
+                    resultCard.className = 'result-card glass positive';
+                    sentimentIcon.innerHTML = '<i class="fas fa-laugh-beam"></i>';
+                } else {
+                    resultCard.className = 'result-card glass negative';
+                    sentimentIcon.innerHTML = '<i class="fas fa-frown-open"></i>';
+                }
+
+                resultCard.classList.remove('hidden');
+            } catch (error) {
+                console.error(error);
+                alert("Analysis failed. Make sure the server is running.");
+            } finally {
+                analyzeBtn.disabled = false;
+                loader.classList.remove('active');
+            }
+        });
+    </script>
+</body>
+</html>
